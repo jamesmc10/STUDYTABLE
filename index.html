@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Studytable"/>
+<title>Studytable</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: #e4e2da;
+    --text: #1a1916;
+    --muted: #888580;
+    --subj-a-bg: #ede8fb;
+    --subj-a-text: #4a35b0;
+    --subj-a-border: #c5b8f5;
+    --subj-b-bg: #e0f5ec;
+    --subj-b-text: #1a7a52;
+    --subj-b-border: #9ddfc0;
+    --accent: #4a35b0;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131210;
+      --surface: #1e1c19;
+      --border: #2e2c28;
+      --text: #f0ede6;
+      --muted: #7a7670;
+      --subj-a-bg: #251e45;
+      --subj-a-text: #b09cf5;
+      --subj-a-border: #3d3170;
+      --subj-b-bg: #0e2d1e;
+      --subj-b-text: #6dd4a4;
+      --subj-b-border: #1a5c38;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 10px; }
+  .app-title { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .app-title span { color: var(--accent); }
+  .week-nav { display: flex; align-items: center; gap: 8px; }
+  .week-label { font-size: 13px; color: var(--muted); min-width: 130px; text-align: center; font-family: 'DM Mono', monospace; }
+  .btn { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 13px; font-size: 13px; color: var(--text); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; }
+  .btn:hover { background: var(--border); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 500; }
+  .btn-primary:hover { opacity: 0.88; background: var(--accent); }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .pill { font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: opacity 0.15s; }
+  .pill:hover { opacity: 0.8; }
+  .pill-a { background: var(--subj-a-bg); color: var(--subj-a-text); border-color: var(--subj-a-border); }
+  .pill-b { background: var(--subj-b-bg); color: var(--subj-b-text); border-color: var(--subj-b-border); }
+  .hint { font-size: 12px; color: var(--muted); }
+  .grid-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th { font-size: 11px; font-weight: 500; color: var(--muted); padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--border); background: var(--bg); }
+  th.time-col { text-align: left; padding-left: 10px; min-width: 52px; }
+  td { border: 1px solid var(--border); padding: 2px; vertical-align: top; height: 38px; min-width: 70px; cursor: pointer; }
+  td:hover .cell-empty { opacity: 1; }
+  .cell-empty { opacity: 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: center; height: 100%; transition: opacity 0.15s; }
+  .cell-session { border-radius: 6px; padding: 3px 6px; font-size: 11px; font-weight: 500; height: 100%; display: flex; align-items: center; gap: 4px; cursor: pointer; position: relative; }
+  .cell-session.sa { background: var(--subj-a-bg); color: var(--subj-a-text); }
+  .cell-session.sb { background: var(--subj-b-bg); color: var(--subj-b-text); }
+  .cell-session .del { opacity: 0; position: absolute; right: 3px; top: 50%; transform: translateY(-50%); font-size: 10px; cursor: pointer; background: rgba(0,0,0,0.12); border-radius: 3px; padding: 1px 5px; border: none; color: inherit; }
+  .cell-session:hover .del { opacity: 1; }
+  td.time-cell { font-size: 11px; color: var(--muted); padding: 4px 8px; cursor: default; background: var(--bg); font-family: 'DM Mono', monospace; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 1rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-val { font-size: 24px; font-weight: 600; font-family: 'DM Mono', monospace; letter-spacing: -1px; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: flex-end; justify-content: center; }
+  @media(min-width:500px){ .modal-bg { align-items: center; } }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px 16px 0 0; padding: 1.5rem; width: 100%; max-width: 400px; }
+  @media(min-width:500px){ .modal { border-radius: 16px; } }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 1.1rem; }
+  .field { margin-bottom: 13px; }
+  .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input, .field select, .field textarea {
+    width: 100%; font-size: 14px; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 9px 12px;
+    background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif;
+    -webkit-appearance: none;
+  }
+  .field textarea { resize: vertical; min-height: 64px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 13px; padding: 8px 18px; border-radius: 20px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 300; }
+  .toast.show { opacity: 1; }
+  @media(max-width:500px){ .stats { grid-template-columns: 1fr 1fr; } .stat:first-child { grid-column: span 2; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="app-title">Study<span>table</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="week-nav">
+        <button class="btn" id="prev">&#8592;</button>
+        <span class="week-label" id="week-label"></span>
+        <button class="btn" id="next">&#8594;</button>
+      </div>
+      <button class="btn btn-primary" id="open-add">+ Add session</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="pill pill-a" id="pill-a" title="Double-tap to rename">Subject A</span>
+    <span class="pill pill-b" id="pill-b" title="Double-tap to rename">Subject B</span>
+    <span class="hint">Double-tap a pill to rename &nbsp;·&nbsp; Tap a cell to add</span>
+  </div>
+
+  <div class="grid-wrap">
+    <table id="timetable">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">Log session</h3>
+    <div class="field">
+      <label>Subject</label>
+      <select id="f-subj">
+        <option value="a" id="opt-a">Subject A</option>
+        <option value="b" id="opt-b">Subject B</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Date &amp; time</label>
+      <input type="datetime-local" id="f-dt"/>
+    </div>
+    <div class="field">
+      <label>Duration (hours)</label>
+      <input type="number" id="f-dur" min="0.25" max="12" step="0.25" value="1"/>
+    </div>
+    <div class="field">
+      <label>Topics covered</label>
+      <input type="text" id="f-topics" placeholder="e.g. Chapter 3, revision..."/>
+    </div>
+    <div class="field">
+      <label>Notes</label>
+      <textarea id="f-notes" placeholder="Any extra notes..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const HOURS = Array.from({length:15},(_,i)=>i+7);
+const SK = 'studytable_sessions_v1';
+const NK = 'studytable_names_v1';
+
+let sessions = [], weekOffset = 0, pendingCell = null;
+let names = {a:'Subject A', b:'Subject B'};
+
+try { sessions = JSON.parse(localStorage.getItem(SK)||'[]'); } catch(e){}
+try { const n = JSON.parse(localStorage.getItem(NK)); if(n) names=n; } catch(e){}
+
+function save(){ localStorage.setItem(SK, JSON.stringify(sessions)); }
+function saveNames(){ localStorage.setItem(NK, JSON.stringify(names)); }
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+
+function getMonday(off){
+  const d=new Date(), day=d.getDay(), diff=d.getDate()-(day===0?6:day-1);
+  d.setDate(diff+off*7); d.setHours(0,0,0,0); return d;
+}
+function fmt(d){ return d.toLocaleDateString('en-IE',{day:'numeric',month:'short'}); }
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function updatePills(){
+  document.getElementById('pill-a').textContent=names.a;
+  document.getElementById('pill-b').textContent=names.b;
+  document.getElementById('opt-a').textContent=names.a;
+  document.getElementById('opt-b').textContent=names.b;
+}
+
+function render(){
+  const monday=getMonday(weekOffset);
+  const days=DAYS.map((_,i)=>{ const d=new Date(monday); d.setDate(d.getDate()+i); return d; });
+  document.getElementById('week-label').textContent=fmt(days[0])+' – '+fmt(days[6]);
+
+  const thead=document.getElementById('thead');
+  thead.innerHTML='<tr><th class="time-col"></th>'+days.map((d,i)=>`<th>${DAYS[i]}<br><span style="font-family:'DM Mono',monospace;font-size:10px">${fmt(d)}</span></th>`).join('')+'</tr>';
+
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  HOURS.forEach(h=>{
+    const tr=document.createElement('tr');
+    const tc=document.createElement('td'); tc.className='time-cell'; tc.textContent=pad(h)+':00'; tr.appendChild(tc);
+    days.forEach((d,di)=>{
+      const td=document.createElement('td');
+      const cell=sessions.filter(s=>{ const sd=new Date(s.dt); return sd.getFullYear()===d.getFullYear()&&sd.getMonth()===d.getMonth()&&sd.getDate()===d.getDate()&&sd.getHours()===h; });
+      if(!cell.length){
+        td.innerHTML='<div class="cell-empty">+</div>';
+        td.onclick=()=>openModal(d,h,null);
+      } else {
+        cell.forEach(s=>{
+          const div=document.createElement('div');
+          div.className='cell-session '+(s.subj==='a'?'sa':'sb');
+          const nm=s.subj==='a'?names.a:names.b;
+          div.innerHTML=`<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm} · ${s.dur}h</span><button class="del">✕</button>`;
+          div.querySelector('.del').onclick=e=>{ e.stopPropagation(); sessions=sessions.filter(x=>x.id!==s.id); save(); render(); toast('Session deleted'); };
+          div.onclick=e=>{ if(!e.target.classList.contains('del')) openModal(d,h,s); };
+          td.appendChild(div);
+        });
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  renderStats(days);
+}
+
+function renderStats(days){
+  const ws=sessions.filter(s=>{ const sd=new Date(s.dt); return sd>=days[0]&&sd<=new Date(days[6].getTime()+86399999); });
+  const tot=ws.reduce((a,s)=>a+s.dur,0);
+  const aH=ws.filter(s=>s.subj==='a').reduce((a,s)=>a+s.dur,0);
+  const bH=ws.filter(s=>s.subj==='b').reduce((a,s)=>a+s.dur,0);
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Total this week</div><div class="stat-val">${tot.toFixed(1)}h</div><div class="stat-sub">${ws.length} session(s)</div></div>
+    <div class="stat"><div class="stat-label">${names.a}</div><div class="stat-val">${aH.toFixed(1)}h</div><div class="stat-sub">${ws.filter(s=>s.subj==='a').length} session(s)</div></div>
+    <div class="stat"><div class="stat-label">${names.b}</div><div class="stat-val">${bH.toFixed(1)}h</div><div class="stat-sub">${ws.filter(s=>s.subj==='b').length} session(s)</div></div>`;
+}
+
+function openModal(d,h,existing){
+  pendingCell={d,h,existing};
+  const dt=new Date(d); dt.setHours(h,0,0,0);
+  document.getElementById('f-dt').value=existing?new Date(existing.dt).toISOString().slice(0,16):`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(h)}:00`;
+  document.getElementById('f-subj').value=existing?existing.subj:'a';
+  document.getElementById('f-dur').value=existing?existing.dur:1;
+  document.getElementById('f-topics').value=existing?existing.topics:'';
+  document.getElementById('f-notes').value=existing?existing.notes:'';
+  document.getElementById('modal-title').textContent=existing?'Edit session':'Log session';
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); pendingCell=null; }
+
+document.getElementById('modal-cancel').onclick=closeModal;
+document.getElementById('modal-bg').onclick=e=>{ if(e.target===document.getElementById('modal-bg')) closeModal(); };
+document.getElementById('prev').onclick=()=>{ weekOffset--; render(); };
+document.getElementById('next').onclick=()=>{ weekOffset++; render(); };
+document.getElementById('open-add').onclick=()=>{ const n=new Date(); openModal(n,n.getHours(),null); };
+
+document.getElementById('modal-save').onclick=()=>{
+  const dt=document.getElementById('f-dt').value;
+  if(!dt) return;
+  const subj=document.getElementById('f-subj').value;
+  const dur=parseFloat(document.getElementById('f-dur').value)||1;
+  const topics=document.getElementById('f-topics').value.trim();
+  const notes=document.getElementById('f-notes').value.trim();
+  const existing=pendingCell?.existing;
+  if(existing){ const idx=sessions.findIndex(s=>s.id===existing.id); if(idx>-1) sessions[idx]={...sessions[idx],dt,subj,dur,topics,notes}; }
+  else sessions.push({id:Date.now()+'_'+Math.random().toString(36).slice(2),dt,subj,dur,topics,notes});
+  save(); closeModal(); render(); toast(existing?'Session updated':'Session saved');
+};
+
+['a','b'].forEach(k=>{
+  let tapTimer=null;
+  document.getElementById('pill-'+k).addEventListener('click',()=>{
+    if(tapTimer){ clearTimeout(tapTimer); tapTimer=null; const name=prompt('Rename subject:',names[k]); if(name&&name.trim()){ names[k]=name.trim(); saveNames(); updatePills(); render(); } }
+    else { tapTimer=setTimeout(()=>{ tapTimer=null; },400); }
+  });
+  document.getElementById('pill-'+k).addEventListener('dblclick',()=>{
+    const name=prompt('Rename subject:',names[k]); if(name&&name.trim()){ names[k]=name.trim(); saveNames(); updatePills(); render(); }
+  });
+});
+
+updatePills();
+render();
+</script>
+</body>
+</html>
